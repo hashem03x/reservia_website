@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { env, isPreviewDeployment } from '../../config/env';
 import type { PageId } from '../../content/seo';
-import { breadcrumbJsonLd, faqJsonLd, findRoute, normalizeSiteUrl, pageJsonLd, pageText, pageUrls, robotsContent, websiteJsonLd } from '../../content/seoHead';
+import { breadcrumbJsonLd, encodePath, faqJsonLd, findRoute, normalizeSiteUrl, pageJsonLd, pageText, pageUrls, robotsContent, websiteJsonLd } from '../../content/seoHead';
 import { breadcrumbTrail } from '../../content/breadcrumbs';
 import { cmsOverrides } from '../../content/cms';
 import { cmsFeed } from '../../content/cmsFeed';
@@ -82,7 +82,7 @@ export function Seo({
     jsonLd.push(pageJsonLd({ base, lang: language, route, url: urls.canonical, name: title, description }));
     if (route.path === '') jsonLd.push(websiteJsonLd(base, language, 'Reservia Integrated Energy Solutions'));
     const crumbs = breadcrumbTrail(route.path, t, { lang: language, feed: cmsFeed });
-    if (crumbs.length > 1) jsonLd.push(breadcrumbJsonLd(crumbs.map((c) => ({ name: c.name, url: `${base}/${language}${c.path}` }))));
+    if (crumbs.length > 1) jsonLd.push(breadcrumbJsonLd(crumbs.map((c) => ({ name: c.name, url: `${base}/${language}${encodePath(c.localPath)}` }))));
   }
 
   useEffect(() => {

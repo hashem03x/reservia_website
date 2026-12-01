@@ -133,13 +133,15 @@ const problems = [];
 let count = 0;
 for (const route of ROUTES) {
   for (const lang of routeLangs(route)) {
-    const url = `/${lang}${route.path}`;
+    // A CMS page with its own Arabic slug is written at its Arabic address in Arabic.
+    const local = lang === 'ar' && route.pathAr ? route.pathAr : route.path;
+    const url = `/${lang}${local}`;
     try {
-      const { head, body } = splitHoisted(await render(url));
+      const { head, body } = splitHoisted(await render(encodeURI(url)));
       if (!/<title[^>]*>[^<]+<\/title>/.test(head)) problems.push(`${url}: no <title> in rendered head`);
       if (!/<h1[\s>]/.test(body)) problems.push(`${url}: no <h1> in rendered body`);
       if (/<!--\$[?!]-->/.test(body)) problems.push(`${url}: a Suspense boundary was not resolved inline (streaming fallback in the HTML)`);
-      const file = resolve(outDir, `${lang}${route.path}.html`);
+      const file = resolve(outDir, `${lang}${local}.html`);
       mkdirSync(dirname(file), { recursive: true });
       const cmsPage = cmsByPath.get(route.path);
       const lp = route.path.startsWith('/lp/') || (cmsPage?.pageType === 'managed' && cmsPage.layout === 'landing');

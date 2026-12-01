@@ -1,4 +1,4 @@
-import { findRoute, type Lang, type RouteDef } from './seoHead';
+import { findRoute, routePathIn, type Lang, type RouteDef } from './seoHead';
 import { cmsOverrides, cmsPageFor, type CmsFeed } from './cms';
 import type { PageId } from './seo';
 import type { Dictionary } from '../i18n/translations/en';
@@ -23,6 +23,8 @@ export interface Crumb {
   name: string;
   /** Language-agnostic path ('' = home). */
   path: string;
+  /** The path in this trail's language (differs for a CMS page with its own Arabic slug). */
+  localPath: string;
 }
 
 /**
@@ -46,5 +48,5 @@ export function breadcrumbTrail(path: string, t: Dictionary, cms?: { lang: Lang;
     const p = cmsPageFor(feed, r.path);
     return p ? (cms?.lang === 'ar' ? p.titleAr || p.titleEn : p.titleEn || p.titleAr) : '';
   };
-  return trail.map((r) => ({ name: o?.crumbLabels[r.path] || (r.page === 'cms' ? cmsName(r) : '') || t[LABEL_KEY[r.page] ?? 'nav_home'], path: r.path }));
+  return trail.map((r) => ({ name: o?.crumbLabels[r.path] || (r.page === 'cms' ? cmsName(r) : '') || t[LABEL_KEY[r.page] ?? 'nav_home'], path: r.path, localPath: cms ? routePathIn(r, cms.lang) : r.path }));
 }

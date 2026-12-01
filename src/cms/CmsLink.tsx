@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Lang } from '../content/seoHead';
+import { cmsFeed } from '../content/cmsFeed';
+import { linkTo } from './nav';
 
 /**
  * A link from CMS content: a site path ('/contact') becomes a language-prefixed router link
@@ -16,8 +18,8 @@ export function CmsLink({ href, lang, className, children, target, onClick }: { 
     );
   }
   if (href.startsWith('/') && !href.startsWith('//')) {
-    const already = /^\/(en|ar)(\/|$)/.test(href);
-    const to = already ? href : `/${lang}${href === '/' ? '' : href}`;
+    // Language prefix + the page's address in this language (a CMS page may have its own Arabic slug).
+    const { to } = linkTo(href, lang, cmsFeed);
     return (
       <Link className={className} to={to} target={target === '_blank' ? '_blank' : undefined} onClick={onClick}>
         {children}

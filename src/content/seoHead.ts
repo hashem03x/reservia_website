@@ -21,8 +21,10 @@ export const LANGS: Lang[] = ['en', 'ar'];
 export const DEFAULT_LANG: Lang = 'ar';
 
 export interface RouteDef {
-  /** Language-agnostic path: '' for home, '/residential', '/lp/service', ... */
+  /** Language-agnostic path: '' for home, '/residential', '/lp/service', ... (also the English address) */
   path: string;
+  /** The Arabic address when it differs (a CMS page with its own Arabic slug); see routePathIn. */
+  pathAr?: string;
   page: PageId;
   /** Campaign pages: noindex, follow; never in the sitemap; no canonical/hreflang. */
   noindex?: boolean;
@@ -57,6 +59,12 @@ export const ROUTES: RouteDef[] = [
 
 export const routeLangs = (r: RouteDef): Lang[] => r.langs ?? LANGS;
 
+/** A route's path in one language's URLs: its Arabic address in Arabic when it has one. */
+export const routePathIn = (r: RouteDef, lang: Lang): string => (lang === 'ar' && r.pathAr ? r.pathAr : r.path);
+
+/** Percent-encodes non-ASCII characters (an Arabic slug) for absolute URLs; ASCII paths are unchanged. */
+export const encodePath = (path: string): string => path.replace(/[\u0080-￿]+/g, (s) => encodeURIComponent(s));
+
 /**
  * Routes for pages that exist only in the CMS (managed pages published at a path with no built-in
  * page). They are prerendered, listed in the sitemap and get canonical/hreflang exactly like the
@@ -67,7 +75,13 @@ export function cmsRoutes(cms?: CmsFeed | null): RouteDef[] {
   const pathOfSlug = new Map(cms.pages.map((p) => [p.slug, toRoutePath(p.path)]));
   return cms.pages
     .filter((p) => p.dynamic && p.pageType === 'managed')
-    .map((p) => ({ path: toRoutePath(p.path), page: 'cms' as PageId, langs: p.locales, parent: p.parentSlug && pathOfSlug.has(p.parentSlug) ? pathOfSlug.get(p.parentSlug) : p.layout === 'landing' ? undefined : '' }));
+    .map((p) => ({
+      path: toRoutePath(p.path),
+      ...(p.pathAr ? { pathAr: toRoutePath(p.pathAr) } : {}),
+      page: 'cms' as PageId,
+      langs: p.locales,
+      parent: p.parentSlug && pathOfSlug.has(p.parentSlug) ? pathOfSlug.get(p.parentSlug) : p.layout === 'landing' ? undefined : '',
+    }));
 }
 
 /**
@@ -99,10 +113,41 @@ export function findRoute(path: string, cms?: CmsFeed | null): RouteDef | undefi
   return ROUTES.find((r) => r.path === path) ?? cmsRoutes(cms).find((r) => r.path === path);
 }
 
-/** Splits '/ar/oil-gas' into { lang: 'ar', path: '/oil-gas' }. */
+/**
+ * Resolves a path as it appears in one language's URL to its route. An Arabic URL that uses the
+ * English address of a page that has its own Arabic slug (an old or shared link) resolves to that
+ * page with `redirectTo` = its Arabic URL.
+ */
+export function resolveLocalPath(localPath: string, lang: Lang, cms?: CmsFeed | null): { route?: RouteDef; redirectTo?: string } {
+  const routes = allRoutes(cms);
+  const exact = routes.find((r) => routePathIn(r, lang) === localPath);
+  if (exact) return { route: exact };
+  const moved = routes.find((r) => r.path === localPath);
+  if (moved) return { route: moved, redirectTo: `/${lang}${routePathIn(moved, lang)}` };
+  return {};
+}
+
+/** A language-agnostic route path -> the path used in that language's URLs (unchanged when there is none). */
+export function localizePath(path: string, lang: Lang, cms?: CmsFeed | null): string {
+  const route = findRoute(path, cms);
+  return route ? routePathIn(route, lang) : path;
+}
+
+/** A path from one language's URL -> the language-agnostic route path (unchanged when unknown). */
+export function agnosticPath(localPath: string, lang: Lang, cms?: CmsFeed | null): string {
+  return resolveLocalPath(localPath, lang, cms).route?.path ?? localPath;
+}
+
+/** Splits '/ar/oil-gas' into { lang: 'ar', path: '/oil-gas' }. Percent-encoded (Arabic) paths are decoded. */
 export function splitPath(pathname: string): { lang: Lang | null; path: string } {
-  const m = pathname.match(/^\/(en|ar)(\/.*)?$/);
-  if (!m) return { lang: null, path: pathname };
+  let decoded = pathname;
+  try {
+    decoded = decodeURIComponent(pathname).normalize('NFC');
+  } catch {
+    /* a malformed escape: keep the raw path */
+  }
+  const m = decoded.match(/^\/(en|ar)(\/.*)?$/);
+  if (!m) return { lang: null, path: decoded };
   return { lang: m[1] as Lang, path: (m[2] ?? '').replace(/\/$/, '') };
 }
 
@@ -145,7 +190,7 @@ export function isIndexable(route: RouteDef, lang: Lang, cms?: CmsFeed | null): 
 export function pageUrls(siteUrl: string | undefined | null, lang: Lang, route: RouteDef, cms?: CmsFeed | null): PageUrls | null {
   const base = normalizeSiteUrl(siteUrl);
   if (!base || !isIndexable(route, lang, cms)) return null;
-  const url = (l: Lang) => `${base}/${l}${route.path}`;
+  const url = (l: Lang) => `${base}/${l}${encodePath(routePathIn(route, l))}`;
   const override = cmsOverrides(cms, lang, route.path).canonical;
   if (override) return { canonical: override, alternates: [] };
   const langs = routeLangs(route).filter((l) => isIndexable(route, l, cms) && !cmsOverrides(cms, l, route.path).canonical);
@@ -288,7 +333,7 @@ export function sitemapXml(siteUrl: string, cms?: CmsFeed | null): string | null
   const entries = allRoutes(cms).filter((r) => !r.noindex).flatMap((r) =>
     routeLangs(r).flatMap((lang) => {
       const u = pageUrls(siteUrl, lang, r, cms);
-      if (!u || u.canonical !== `${base}/${lang}${r.path}`) return [];
+      if (!u || u.canonical !== `${base}/${lang}${encodePath(routePathIn(r, lang))}`) return [];
       return [['  <url>', `    <loc>${esc(u.canonical)}</loc>`, ...u.alternates.map((a) => `    <xhtml:link rel="alternate" hreflang="${a.hreflang}" href="${esc(a.href)}"/>`), '  </url>'].join('\n')];
     }),
   );

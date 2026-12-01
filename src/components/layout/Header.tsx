@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { siteNav, linkTo, type SiteNavLink } from '../../cms/nav';
 import { cmsFeed } from '../../content/cmsFeed';
-import { findRoute, routeLangs, splitPath } from '../../content/seoHead';
+import { agnosticPath, findRoute, localizePath, routeLangs, splitPath } from '../../content/seoHead';
 import { env } from '../../config/env';
 import { trackCallClick, trackLanguageChange } from '../../services/analytics';
 import { NavDropdown } from './NavDropdown';
@@ -26,13 +26,16 @@ export function Header() {
   // genuine crawlable <a href> rather than a JS-only action. Keeps the query (e.g. ?tab=farm) so
   // the visitor stays on the same view. A page that doesn't exist in the other language (the
   // Arabic irrigation guide) falls back to its parent route.
-  const { path: currentPath } = splitPath(location.pathname);
+  // The URL's path is in the current language (a CMS page may have its own Arabic slug): the
+  // switch links to the SAME page's address in the other language.
+  const { path: localPath } = splitPath(location.pathname);
+  const currentPath = agnosticPath(localPath, language, cmsFeed);
   const currentRoute = findRoute(currentPath, cmsFeed);
   const entries = siteNav(cmsFeed, language, t);
   const hs = cmsFeed.settings?.header;
   const showCta = hs?.showCta !== false;
   const ctaLabel = (language === 'ar' ? hs?.ctaLabelAr || hs?.ctaLabelEn : hs?.ctaLabelEn || hs?.ctaLabelAr) || t.quote;
-  const cta = hs?.ctaHref ? linkTo(hs.ctaHref, language) : { to: `/${language}/contact`, external: false };
+  const cta = hs?.ctaHref ? linkTo(hs.ctaHref, language, cmsFeed) : { to: `/${language}/contact`, external: false };
   const navItem = (item: SiteNavLink) =>
     item.external ? (
       <a key={item.to} href={item.to} target={item.target === '_blank' ? '_blank' : undefined} rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}>
@@ -54,7 +57,7 @@ export function Header() {
       </Link>
     );
   const targetPath = currentRoute && !routeLangs(currentRoute).includes(nextLang) ? (currentRoute.parent ?? '') : currentPath;
-  const langHref = `/${nextLang}${targetPath}${location.search}`;
+  const langHref = `/${nextLang}${localizePath(targetPath, nextLang, cmsFeed)}${location.search}`;
 
   useEffect(() => {
     setOpen(false);

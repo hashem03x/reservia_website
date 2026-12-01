@@ -57,8 +57,14 @@ export type Spacing = 'none' | 'sm' | 'md' | 'lg' | 'xl';
 
 export interface CmsPage {
   slug: string;
-  /** Language-agnostic, '/' for home (the website's ROUTES use '' for home). */
+  /** Language-agnostic, '/' for home (the website's ROUTES use '' for home). Also the English address. */
   path: string;
+  /**
+   * The Arabic address when the page has its own Arabic slug ('/حلول-الطاقة-الشمسية'); absent = the
+   * Arabic version uses `path` too. Only CMS-only (dynamic) managed pages can have one - a page at a
+   * built-in route keeps that route's address in both languages.
+   */
+  pathAr?: string;
   pageType: 'managed' | 'legacy';
   isHomePage: boolean;
   locales: Lang[];
@@ -220,6 +226,14 @@ const NO_OVERRIDES: CmsOverrides = Object.freeze({ crumbLabels: Object.freeze({}
 
 /** CMS path ('/', '/about') -> route path ('', '/about'). */
 export const toRoutePath = (cmsPath: string) => (cmsPath === '/' ? '' : cmsPath.replace(/\/+$/, ''));
+
+/** An Arabic address: '/' + segments of Arabic or lowercase English letters, digits and hyphens. */
+const AR_PATH = /^\/[\p{Script=Arabic}a-z0-9-]+(\/[\p{Script=Arabic}a-z0-9-]+)*$/u;
+
+/** The page's route path in one language ('' = home): its Arabic address in Arabic when it has one. */
+export function langPath(page: Pick<CmsPage, 'path' | 'pathAr'>, lang: Lang): string {
+  return toRoutePath(lang === 'ar' && page.pathAr ? page.pathAr : page.path);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Validation: the feed comes from another system, so nothing is trusted blindly. Anything
@@ -552,9 +566,19 @@ export function validateCmsFeed(raw: unknown, routePaths: string[]): { feed: Cms
       warnings.push(`CMS page "${String(p.slug)}" has no language - skipped`);
       continue;
     }
+    // Separate Arabic slug: only for a CMS-only managed page (a built-in route keeps its address).
+    let pathAr: string | undefined;
+    const rawAr = typeof p.pathAr === 'string' ? p.pathAr.normalize('NFC').replace(/\/+$/, '') : '';
+    if (rawAr && rawAr !== p.path) {
+      if (!managed || known.has(routePath)) warnings.push(`CMS page "${String(p.slug)}" keeps the built-in address ${p.path} in Arabic - its Arabic slug is ignored`);
+      else if (!AR_PATH.test(rawAr) || rawAr.startsWith('/__')) warnings.push(`CMS page "${String(p.slug)}" has an unusable Arabic address (${rawAr}) - Arabic uses ${p.path}`);
+      else if (known.has(toRoutePath(rawAr))) warnings.push(`CMS page "${String(p.slug)}" has an Arabic address (${rawAr}) that is a built-in page - Arabic uses ${p.path}`);
+      else pathAr = rawAr;
+    }
     pages.push({
       slug: str(p.slug, 100),
       path: p.path,
+      ...(pathAr ? { pathAr } : {}),
       pageType: managed ? 'managed' : 'legacy',
       isHomePage: p.isHomePage === true,
       locales,
@@ -566,6 +590,18 @@ export function validateCmsFeed(raw: unknown, routePaths: string[]): { feed: Cms
       sections: managed ? cleanSections(p.sections, warnings, String(p.slug)) : [],
       dynamic: !known.has(routePath),
     });
+  }
+  // Two pages may not share an Arabic address (a page without an Arabic slug sits at its path):
+  // the later page's Arabic slug is dropped and its Arabic version stays at its English address.
+  const arTaken = new Map<string, string>();
+  for (const pg of pages) if (!pg.pathAr) arTaken.set(toRoutePath(pg.path), pg.slug);
+  for (const pg of pages) {
+    if (!pg.pathAr) continue;
+    const key = toRoutePath(pg.pathAr);
+    if (arTaken.has(key)) {
+      warnings.push(`CMS pages "${arTaken.get(key)}" and "${pg.slug}" share the Arabic address ${pg.pathAr} - "${pg.slug}" uses ${pg.path} in Arabic`);
+      delete pg.pathAr;
+    } else arTaken.set(key, pg.slug);
   }
   return {
     feed: {
@@ -620,6 +656,7 @@ export function validatePreviewPage(raw: unknown): { page: CmsPage; navigation: 
   const page: CmsPage = {
     slug: str(p.slug, 100),
     path: typeof p.path === 'string' ? p.path : '/',
+    ...(typeof p.pathAr === 'string' && p.pathAr !== p.path && AR_PATH.test(p.pathAr.normalize('NFC')) ? { pathAr: p.pathAr.normalize('NFC') } : {}),
     pageType: p.pageType === 'managed' ? 'managed' : 'legacy',
     isHomePage: p.isHomePage === true,
     locales: Array.isArray(p.locales) ? (p.locales.filter((l) => l === 'ar' || l === 'en') as Lang[]) : [],
