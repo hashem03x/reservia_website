@@ -82,6 +82,18 @@
 .cms-prose hr{margin:28px 0;border:none;border-top:1px solid var(--line)}
 .cms-prose img{max-width:100%;border-radius:var(--r);display:block;margin:16px 0}
 .cms-prose a{color:var(--navy);text-decoration:underline}
+/* Tables (Word-paste fix): the editor saves a real <div class="tableWrapper"><table>... - the
+   wrapper, not the table itself, scrolls horizontally, so a wide table never breaks the article's
+   own column width (desktop or mobile) and the rest of the page is unaffected. text-align:start and
+   padding (not left/right) follow the article's own dir, so Arabic (RTL) and English (LTR) tables
+   both read correctly with no separate ruleset. */
+.cms-prose .tableWrapper{margin:0 0 20px;overflow-x:auto;border:1px solid var(--line);border-radius:var(--r)}
+.cms-prose table{width:100%;min-width:100%;border-collapse:collapse;font-size:.95rem}
+.cms-prose th,.cms-prose td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.cms-prose th{background:var(--surface);font-weight:600;color:var(--navy);white-space:nowrap}
+.cms-prose tr:last-child td{border-bottom:none}
+.cms-prose tr:nth-child(even) td{background:color-mix(in srgb,var(--surface) 55%,transparent)}
+@media (max-width:640px){.cms-prose th,.cms-prose td{padding:8px 10px;font-size:.9rem}}
 
 /* grids and cards */
 .cms-grid{display:grid;grid-template-columns:repeat(var(--cms-cols,3),minmax(0,1fr));gap:18px;margin-top:26px}
