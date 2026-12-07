@@ -4,7 +4,7 @@ import { Seo } from '../components/layout/Seo';
 import { Breadcrumbs } from '../components/layout/Breadcrumbs';
 import { useLanguage } from '../i18n/LanguageContext';
 import { cmsFeed } from '../content/cmsFeed';
-import { publishedBlogPosts, blogCategories, blogTitle, blogExcerpt } from '../cms/blog';
+import { publishedBlogPosts, blogCategories, blogTitle, blogExcerpt, blogPostHref } from '../cms/blog';
 
 const PAGE_SIZE = 9;
 
@@ -68,7 +68,7 @@ export default function BlogIndex() {
                         {new Date(post.publishedAt).toLocaleDateString(language === 'ar' ? 'ar-EG' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}
                       </time>
                     )}
-                    <Link to={`/${language}/blog/${post.slug}`} className="more">
+                    <Link to={blogPostHref(post, language)} className="more">
                       {t.blog_read_more}
                     </Link>
                   </div>

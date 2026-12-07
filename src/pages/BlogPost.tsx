@@ -1,7 +1,7 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { useLanguage } from '../i18n/LanguageContext';
 import { cmsFeed } from '../content/cmsFeed';
-import { blogPostFor, blogAuthorName, blogBody, blogTitle, recentPosts } from '../cms/blog';
+import { blogAuthorName, blogBody, blogTitle, recentPosts, resolveBlogPostSlug } from '../cms/blog';
 import { BlogSeo } from '../components/layout/BlogSeo';
 import { RecentPosts } from '../components/blog/RecentPosts';
 import NotFound from './NotFound';
@@ -10,11 +10,17 @@ import NotFound from './NotFound';
  * One blog post's public page - looked up by slug in the build-time feed (no runtime fetch, see
  * BlogIndex.tsx). Not published, wrong language or an unknown slug is the ordinary 404 page - a
  * blog slug is never special-cased in routing, it just finds nothing to render.
+ *
+ * A post may have its own Arabic slug (independent of the English one, same mechanism as a CMS
+ * page's Arabic address - see CmsCatchAll). A URL using the OTHER language's slug (an old or
+ * shared link) redirects to the post's correct address in the current language.
  */
 export default function BlogPost() {
   const { slug } = useParams<{ slug: string }>();
   const { language, t } = useLanguage();
-  const post = slug ? blogPostFor(cmsFeed, slug, language) : undefined;
+  const { search, hash } = useLocation();
+  const { post, redirectSlug } = slug ? resolveBlogPostSlug(cmsFeed, slug, language) : {};
+  if (redirectSlug) return <Navigate to={`/${language}/blog/${redirectSlug}${search}${hash}`} replace />;
   if (!post) return <NotFound />;
 
   const title = blogTitle(post, language);

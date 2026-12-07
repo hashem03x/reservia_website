@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { CmsBlogPost } from '../../content/cms';
-import { blogTitle } from '../../cms/blog';
+import { blogPostHref, blogTitle } from '../../cms/blog';
 
 /**
  * "Recent Blogs" aside (section 4.2) - thumbnail, title and publish date per post, linking to the
@@ -17,7 +17,7 @@ export function RecentPosts({ posts }: { posts: CmsBlogPost[] }) {
       <ul>
         {posts.map((p) => (
           <li key={p.slug}>
-            <Link to={`/${language}/blog/${p.slug}`}>
+            <Link to={blogPostHref(p, language)}>
               {p.featuredImage?.url && <img src={p.featuredImage.url} alt={language === 'ar' ? p.featuredImage.altAr || '' : p.featuredImage.altEn || ''} loading="lazy" />}
               <span>
                 <b>{blogTitle(p, language)}</b>

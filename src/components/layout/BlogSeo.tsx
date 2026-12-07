@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { env, isPreviewDeployment } from '../../config/env';
 import { normalizeSiteUrl, robotsContent, blogPostingJsonLd } from '../../content/seoHead';
 import { jsonLdString } from '../../content/organization';
-import { blogAuthorName } from '../../cms/blog';
+import { blogAuthorName, blogPostLangSlug } from '../../cms/blog';
 import type { CmsBlogPost } from '../../content/cms';
 import { trackPageView } from '../../services/analytics';
 import { trackPageView as trackAmplitudePageView } from '../../analytics/amplitude';
@@ -25,7 +25,7 @@ export function BlogSeo({ post, lang }: { post: CmsBlogPost; lang: 'en' | 'ar' }
   const description = resolved?.description || '';
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   const base = normalizeSiteUrl(env.siteUrl);
-  const canonical = resolved?.canonical || (base ? `${base}/${lang}/blog/${post.slug}` : null);
+  const canonical = resolved?.canonical || (base ? `${base}/${lang}/blog/${blogPostLangSlug(post, lang)}` : null);
   const noindex = resolved ? !resolved.indexable : false;
   const robots = isPreviewDeployment ? 'noindex, nofollow' : robotsContent(noindex, resolved?.robots.includes('nofollow') ?? false);
   const ogImage = resolved?.openGraph.image ?? post.featuredImage?.url ?? null;
@@ -48,11 +48,13 @@ export function BlogSeo({ post, lang }: { post: CmsBlogPost; lang: 'en' | 'ar' }
       <meta name="description" content={description} />
       <meta name="robots" content={robots} />
       {canonical && <link rel="canonical" href={canonical} />}
+      {resolved?.alternates.map((a) => <link key={a.hreflang} rel="alternate" hrefLang={a.hreflang} href={a.href} />)}
       <meta property="og:site_name" content="Reservia Integrated Energy Solutions" />
       <meta property="og:type" content="article" />
       <meta property="og:title" content={ogTitle} />
       <meta property="og:description" content={ogDescription} />
       <meta property="og:locale" content={lang === 'ar' ? 'ar_EG' : 'en_US'} />
+      {resolved && resolved.alternates.length > 0 && <meta property="og:locale:alternate" content={lang === 'ar' ? 'en_US' : 'ar_EG'} />}
       {canonical && <meta property="og:url" content={canonical} />}
       {ogImage && <meta property="og:image" content={ogImage} />}
       {ownImage && <meta property="og:image:width" content="1200" />}

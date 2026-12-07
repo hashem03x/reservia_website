@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blogPostFor, publishedBlogPosts, validateCmsFeed, type CmsFeed } from './cms';
+import { blogPostFor, blogPostLangSlug, publishedBlogPosts, resolveBlogPostSlug, validateCmsFeed, type CmsFeed } from './cms';
 import { ROUTES, allRoutes, blogRoutes, blogPostingJsonLd } from './seoHead';
 
 const SITE = 'https://www.example.com';
@@ -84,6 +84,93 @@ describe('Blog Management - feed validation', () => {
     const feed = feedOf([blogPost('tags', { en: blogSeo('en', 'tags') }, { tags: Array.from({ length: 20 }, (_, i) => `tag-${i}`.repeat(10)) })]);
     expect(feed.blogPosts[0].tags.length).toBeLessThanOrEqual(10);
     for (const t of feed.blogPosts[0].tags) expect(t.length).toBeLessThanOrEqual(40);
+  });
+});
+
+describe('Blog Management - bilingual (Arabic/English) slugs', () => {
+  const AR = 'نصائح-الطاقة-الشمسية';
+
+  it('a valid Arabic slug is kept, and derives the post\'s address in each language', () => {
+    const feed = feedOf([blogPost('solar-tips', { ar: blogSeo('ar', AR), en: blogSeo('en', 'solar-tips') }, { slugAr: AR })]);
+    const post = feed.blogPosts[0];
+    expect(post.slugAr).toBe(AR);
+    expect(blogPostLangSlug(post, 'en')).toBe('solar-tips');
+    expect(blogPostLangSlug(post, 'ar')).toBe(AR);
+  });
+
+  it('no Arabic slug (or one equal to the English one) = the Arabic address is the English slug too', () => {
+    const feed = feedOf([blogPost('plain', { en: blogSeo('en', 'plain') })]);
+    const post = feed.blogPosts[0];
+    expect(post.slugAr).toBeUndefined();
+    expect(blogPostLangSlug(post, 'ar')).toBe('plain');
+
+    const same = feedOf([blogPost('same', { en: blogSeo('en', 'same') }, { slugAr: 'same' })]);
+    expect(same.blogPosts[0].slugAr).toBeUndefined();
+  });
+
+  it('an unusable Arabic slug (slash, punctuation) is dropped, and reported', () => {
+    const { feed, warnings } = validateCmsFeed(
+      { data: { schemaVersion: 1, pages: [], blogPosts: [blogPost('bad-ar', { en: blogSeo('en', 'bad-ar') }, { slugAr: 'نصائح/شمس' })] } },
+      ROUTE_PATHS,
+    );
+    expect(feed.blogPosts[0].slugAr).toBeUndefined();
+    expect(warnings.some((w) => w.includes('unusable Arabic slug'))).toBe(true);
+  });
+
+  it('two posts may not share an Arabic slug - the later one keeps its English slug in Arabic, and it is reported', () => {
+    const { feed, warnings } = validateCmsFeed(
+      {
+        data: {
+          schemaVersion: 1,
+          pages: [],
+          blogPosts: [
+            blogPost('first', { en: blogSeo('en', 'first') }, { slugAr: AR }),
+            blogPost('second', { en: blogSeo('en', 'second') }, { slugAr: AR }),
+          ],
+        },
+      },
+      ROUTE_PATHS,
+    );
+    const first = feed.blogPosts.find((p) => p.slug === 'first');
+    const second = feed.blogPosts.find((p) => p.slug === 'second');
+    expect(first?.slugAr).toBe(AR);
+    expect(second?.slugAr).toBeUndefined();
+    expect(warnings.some((w) => w.includes('share the Arabic slug'))).toBe(true);
+  });
+
+  it('blogPostFor finds the post by its OWN address in each language; resolveBlogPostSlug redirects from the other language\'s slug', () => {
+    const feed = feedOf([blogPost('solar-tips', { ar: blogSeo('ar', AR), en: blogSeo('en', 'solar-tips') }, { slugAr: AR })]);
+    expect(blogPostFor(feed, AR, 'ar')?.slug).toBe('solar-tips');
+    expect(blogPostFor(feed, 'solar-tips', 'ar')).toBeUndefined();
+    expect(blogPostFor(feed, 'solar-tips', 'en')?.slug).toBe('solar-tips');
+
+    // An old/shared link using the English slug, browsed in Arabic, redirects to the Arabic one.
+    const viaEn = resolveBlogPostSlug(feed, 'solar-tips', 'ar');
+    expect(viaEn.post?.slug).toBe('solar-tips');
+    expect(viaEn.redirectSlug).toBe(AR);
+    // The correct address for the current language needs no redirect.
+    expect(resolveBlogPostSlug(feed, AR, 'ar').redirectSlug).toBeUndefined();
+    // An unknown slug resolves to nothing at all.
+    expect(resolveBlogPostSlug(feed, 'unknown', 'ar')).toEqual({});
+  });
+
+  it('blogRoutes() carries pathAr only when the post has its own Arabic slug', () => {
+    const feed = feedOf([
+      blogPost('with-ar', { ar: blogSeo('ar', AR), en: blogSeo('en', 'with-ar') }, { slugAr: AR }),
+      blogPost('without-ar', { en: blogSeo('en', 'without-ar') }),
+    ]);
+    const routes = blogRoutes(feed);
+    expect(routes.find((r) => r.path === '/blog/with-ar')?.pathAr).toBe(`/blog/${AR}`);
+    expect(routes.find((r) => r.path === '/blog/without-ar')?.pathAr).toBeUndefined();
+  });
+
+  it('a post\'s resolved SEO carries reciprocal hreflang alternates between its language versions', () => {
+    const alternates = [{ hreflang: 'ar', href: `${SITE}/ar/blog/${AR}` }, { hreflang: 'en', href: `${SITE}/en/blog/solar-tips` }, { hreflang: 'x-default', href: `${SITE}/ar/blog/${AR}` }];
+    const feed = feedOf([
+      blogPost('solar-tips', { ar: blogSeo('ar', AR, { alternates }), en: blogSeo('en', 'solar-tips', { alternates }) }, { slugAr: AR }),
+    ]);
+    expect(feed.blogPosts[0].seo.en?.alternates).toEqual(alternates);
+    expect(feed.blogPosts[0].seo.ar?.alternates).toEqual(alternates);
   });
 });
 

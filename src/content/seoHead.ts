@@ -97,6 +97,11 @@ export function blogRoutes(cms?: CmsFeed | null): RouteDef[] {
   if (!cms?.blogPosts?.length) return [];
   return cms.blogPosts.map((p) => ({
     path: `/blog/${p.slug}`,
+    // A post may have its own Arabic slug ('/blog/نصائح-الطاقة-الشمسية'), independent of the
+    // English one - same mechanism as a CMS page's pathAr (cmsRoutes() above), so routing/
+    // redirect (CmsCatchAll-equivalent in App.tsx/BlogPost.tsx), the sitemap and prerendering all
+    // pick it up with no blog-specific branch.
+    ...(p.slugAr ? { pathAr: `/blog/${p.slugAr}` } : {}),
     page: 'blog-post' as PageId,
     langs: p.locales.filter((l) => !!p.seo[l] && p.seo[l]?.indexable !== false),
     parent: '/blog',

@@ -89,6 +89,8 @@ export interface CmsBlogPostSeo {
   canonical: string;
   robots: string;
   indexable: boolean;
+  /** Reciprocal hreflang alternates between this post's language versions (backend blogSeoResolver.js). */
+  alternates: Array<{ hreflang: string; href: string }>;
   datePublished: string | null;
   openGraph: { title: string; description: string; image: string | null };
   twitter: { card: string; cardSource: string };
@@ -103,6 +105,8 @@ export interface CmsBlogAuthor {
 
 export interface CmsBlogPost {
   slug: string;
+  /** The Arabic version's own slug ('نصائح-الطاقة-الشمسية'); absent = the Arabic post uses `slug` too. */
+  slugAr?: string;
   titleEn: string;
   titleAr: string;
   excerptEn: string;
@@ -235,6 +239,14 @@ export function langPath(page: Pick<CmsPage, 'path' | 'pathAr'>, lang: Lang): st
   return toRoutePath(lang === 'ar' && page.pathAr ? page.pathAr : page.path);
 }
 
+/** A blog post's Arabic slug: one segment only (no folder, unlike a page), Arabic or English letters, digits, hyphens. */
+const AR_SLUG = /^[\p{Script=Arabic}a-z0-9-]+$/u;
+
+/** The post's own slug in one language: its Arabic slug when it has one, else the English slug (both languages). */
+export function blogPostLangSlug(post: Pick<CmsBlogPost, 'slug' | 'slugAr'>, lang: Lang): string {
+  return lang === 'ar' && post.slugAr ? post.slugAr : post.slug;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Validation: the feed comes from another system, so nothing is trusted blindly. Anything
 // malformed is dropped (and reported), never rendered.
@@ -274,6 +286,11 @@ function cleanSeo(raw: unknown): CmsPageSeo | null {
 }
 
 // ---- blog posts ----
+function cleanAlternates(raw: unknown): Array<{ hreflang: string; href: string }> {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(isObj).map((a) => ({ hreflang: str(a.hreflang, 10), href: str(a.href, 2000) })).filter((a) => a.hreflang && a.href);
+}
+
 function cleanBlogPostSeo(raw: unknown): CmsBlogPostSeo | null {
   if (!isObj(raw)) return null;
   const og = isObj(raw.openGraph) ? raw.openGraph : {};
@@ -287,6 +304,7 @@ function cleanBlogPostSeo(raw: unknown): CmsBlogPostSeo | null {
     canonical: str(raw.canonical, 2000),
     robots: str(raw.robots, 40),
     indexable: raw.indexable !== false,
+    alternates: cleanAlternates(raw.alternates),
     datePublished: typeof raw.datePublished === 'string' ? raw.datePublished : null,
     openGraph: { title: str(og.title, 200), description: str(og.description, 400), image: httpsUrl(og.image) || null },
     twitter: { card: str(tw.card, 30), cardSource: str(tw.cardSource, 10) },
@@ -320,8 +338,18 @@ function cleanBlogPost(raw: unknown, warnings: string[]): CmsBlogPost | null {
     if (s) seo[lang] = s;
   }
   const img = isObj(raw.featuredImage) && safeMedia(raw.featuredImage.url) ? { url: safeMedia(raw.featuredImage.url), altEn: str(raw.featuredImage.altEn, 160), altAr: str(raw.featuredImage.altAr, 160) } : null;
+  const slug = str(raw.slug, 100);
+  // Separate Arabic slug (mirrors a CMS page's pathAr above): a post without one keeps the English
+  // address in Arabic too, exactly how every post worked before this field existed.
+  let slugAr: string | undefined;
+  const rawAr = typeof raw.slugAr === 'string' ? raw.slugAr.normalize('NFC').trim() : '';
+  if (rawAr && rawAr !== slug) {
+    if (!AR_SLUG.test(rawAr)) warnings.push(`blog post "${slug}" has an unusable Arabic slug (${rawAr}) - Arabic uses /blog/${slug}`);
+    else slugAr = rawAr;
+  }
   return {
-    slug: str(raw.slug, 100),
+    slug,
+    ...(slugAr ? { slugAr } : {}),
     titleEn: str(raw.titleEn, 150),
     titleAr: str(raw.titleAr, 150),
     excerptEn: str(raw.excerptEn, 300),
@@ -352,6 +380,18 @@ function cleanBlogPosts(raw: unknown, warnings: string[]): CmsBlogPost[] {
     }
     seen.add(post.slug);
     out.push(post);
+  }
+  // Two posts may not share an Arabic slug either (a post without one sits at its own English
+  // slug in Arabic too): the later post's Arabic slug is dropped and it keeps its English slug in
+  // Arabic - same dedup convention as CMS pages' Arabic address, just above.
+  const arTaken = new Map<string, string>();
+  for (const p of out) if (!p.slugAr) arTaken.set(p.slug, p.slug);
+  for (const p of out) {
+    if (!p.slugAr) continue;
+    if (arTaken.has(p.slugAr)) {
+      warnings.push(`blog posts "${arTaken.get(p.slugAr)}" and "${p.slug}" share the Arabic slug ${p.slugAr} - "${p.slug}" uses /blog/${p.slug} in Arabic`);
+      delete p.slugAr;
+    } else arTaken.set(p.slugAr, p.slug);
   }
   return out;
 }
@@ -627,9 +667,23 @@ export function cmsPageFor(feed: CmsFeed | null | undefined, routePath: string):
   return feed?.pages.find((p) => toRoutePath(p.path) === routePath);
 }
 
-/** The published blog post at a slug, published in `lang` - undefined otherwise (404, never guessed). */
+/** The published blog post at its address IN `lang` (its own Arabic slug when it has one) - undefined otherwise (404, never guessed). */
 export function blogPostFor(feed: CmsFeed | null | undefined, slug: string, lang: Lang): CmsBlogPost | undefined {
-  return feed?.blogPosts.find((p) => p.slug === slug && p.locales.includes(lang));
+  return feed?.blogPosts.find((p) => p.locales.includes(lang) && blogPostLangSlug(p, lang) === slug);
+}
+
+/**
+ * Resolves a `/blog/:slug` URL slug in one language to its post, same shape as resolveLocalPath's
+ * page redirect: a slug that is really the OTHER language's address (an old or shared link, or a
+ * post with no Arabic slug of its own) resolves to the post with `redirectSlug` set to its correct
+ * address in `lang` when that differs from what was asked for.
+ */
+export function resolveBlogPostSlug(feed: CmsFeed | null | undefined, slug: string, lang: Lang): { post?: CmsBlogPost; redirectSlug?: string } {
+  const exact = blogPostFor(feed, slug, lang);
+  if (exact) return { post: exact };
+  const other: Lang = lang === 'ar' ? 'en' : 'ar';
+  const viaOther = feed?.blogPosts.find((p) => p.locales.includes(lang) && blogPostLangSlug(p, other) === slug);
+  return viaOther ? { post: viaOther, redirectSlug: blogPostLangSlug(viaOther, lang) } : {};
 }
 
 /** Published posts in a language, newest first - defensive sort (never trusts the feed's own order blindly). */

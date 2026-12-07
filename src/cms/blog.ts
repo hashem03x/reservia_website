@@ -3,10 +3,15 @@
  * src/cms/nav.ts's shape (take `feed`/`lang` as arguments, no React, no module-level state).
  */
 import type { CmsBlogPost, CmsFeed } from '../content/cms';
-import { blogPostFor, publishedBlogPosts } from '../content/cms';
+import { blogPostFor, blogPostLangSlug, publishedBlogPosts, resolveBlogPostSlug } from '../content/cms';
 import type { Lang } from '../content/seoHead';
 
-export { blogPostFor, publishedBlogPosts };
+export { blogPostFor, blogPostLangSlug, publishedBlogPosts, resolveBlogPostSlug };
+
+/** A post's full link in a language ("/ar/blog/<its own Arabic slug>", or the English one). */
+export function blogPostHref(post: Pick<CmsBlogPost, 'slug' | 'slugAr'>, lang: Lang): string {
+  return `/${lang}/blog/${blogPostLangSlug(post, lang)}`;
+}
 
 /** Up to `limit` other published posts in a language, newest first - for the "Recent Blogs" aside. */
 export function recentPosts(feed: CmsFeed | null | undefined, lang: Lang, excludeSlug?: string, limit = 5): CmsBlogPost[] {
