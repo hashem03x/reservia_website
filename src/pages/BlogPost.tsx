@@ -61,11 +61,13 @@ export default function BlogPost() {
             </div>
             {/* The body is TipTap-authored HTML, sanitized server-side on save
                 (ERP_SYSTEM/backend/server/utils/website/htmlSanitizer.js - allowlist: p/h1-h6/
-                strong/em/u/s/ul/ol/li/blockquote/hr/a[href]/img[src,alt]/br, https-only schemes,
-                rel="noopener noreferrer" forced on links) before it is ever stored or published.
-                This is the ONE place on the public website that renders HTML instead of plain React
-                children - safe only because the content passed that sanitizer before reaching this
-                feed; every other field here (title, excerpt, category, tags, author) is plain text. */}
+                strong/em/u/s/ul/ol/li/blockquote/hr/a[href]/img[src,alt]/br, plus
+                div[class=tableWrapper]/table/thead/tbody/tr/th[colspan,rowspan]/td[colspan,rowspan]
+                for the Word-paste table fix, https-only schemes, rel="noopener noreferrer" forced
+                on links) before it is ever stored or published. This is the ONE place on the public
+                website that renders HTML instead of plain React children - safe only because the
+                content passed that sanitizer before reaching this feed; every other field here
+                (title, excerpt, category, tags, author) is plain text. */}
             <div className="cms-prose blog-post-body" dir={dir} dangerouslySetInnerHTML={{ __html: body }} />
             {post.tags.length > 0 && (
               <div className="blog-post-tags">
