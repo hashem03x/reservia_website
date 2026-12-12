@@ -88,6 +88,6 @@ export type QuoteFormOutcome = 'sent' | 'mock';
  * own "only after confirmed delivery" rule. Never includes the form's actual contents (name,
  * phone, message) -- only the segment/source/outcome it was already safe to log.
  */
-export function trackQuoteFormSubmitted(params: { segment: Segment; source: 'contact_form' | 'landing_form'; page: string; outcome: QuoteFormOutcome }) {
+export function trackQuoteFormSubmitted(params: { segment: Segment; source: 'contact_form' | 'landing_form' | 'estimator_form'; page: string; outcome: QuoteFormOutcome }) {
   track('quote_form_submitted', { segment: params.segment, group: segmentGroup(params.segment), source: params.source, page: params.page, outcome: params.outcome });
 }

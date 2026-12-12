@@ -6,7 +6,7 @@
  */
 const en: Record<string, string> = {
 brand:"Reservia",brand_sub:"Integrated Energy Solutions",menu:"Menu",skip:"Skip to content",nav_aria:"Main",wa_aria:"Chat with Reservia on WhatsApp",tabs_aria:"Calculator type",sr_up:"up",map_alt:"Map of Egypt showing Reservia's regions: Cairo headquarters; farms in Wadi El Natrun, Alamein, Upper Egypt and New Valley; industrial and oil and gas sites in the Western Desert fields, Gulf of Suez, Ain Sokhna and 10th of Ramadan.",
-nav_home:"Home",nav_res:"Residential & Commercial",nav_agri:"Agricultural Farms",nav_ind:"Industrial Facilities",nav_calc:"Savings calculator",nav_how:"How we work",nav_about:"About",nav_contact:"Contact",quote:"Get a free quote",nav_solutions:"Solutions",nav_company:"Company",theme_to_dark:"Switch to dark mode",theme_to_light:"Switch to light mode",
+nav_home:"Home",nav_res:"Residential & Commercial",nav_agri:"Agricultural Farms",nav_ind:"Industrial Facilities",nav_calc:"Savings calculator",nav_estimate:"Estimate your project",nav_how:"How we work",nav_about:"About",nav_contact:"Contact",quote:"Get a free quote",nav_solutions:"Solutions",nav_company:"Company",theme_to_dark:"Switch to dark mode",theme_to_light:"Switch to light mode",
 h_eyebrow:"Solar + storage EPC · Egypt",h_title:"Make your own power. Pay less for it every month.",
 h_lead:"Reservia is an integrated energy partner helping Egyptian homes, farms, industrial facilities and the services sector ensure business continuity and reduce electricity costs through tailored engineered solar systems, intelligent energy management and flexible financing.",
 h_cta1:"Calculate your savings",h_cta2:"Talk to an engineer",

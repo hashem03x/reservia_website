@@ -13,8 +13,11 @@ export { segmentGroup };
  * Option ids (crop, tree, facility type) are stable identifiers from
  * src/content/farmCrops.ts and the calculator, never free text.
  */
+/** Deal Engine category, as returned by the "Estimate Your Solar Project" public estimator (see src/services/estimatorService.ts). */
+export type EstimatorCategory = 'On-Grid C&I' | 'Off-Grid' | 'Hybrid' | 'Agriculture Pumping';
+
 export interface CalculatorContext {
-  category: 'residential_commercial' | 'agricultural_farms' | 'industrial_facilities' | 'services_sector';
+  category: 'residential_commercial' | 'agricultural_farms' | 'industrial_facilities' | 'services_sector' | EstimatorCategory;
   siteConfig?: 'on-grid' | 'off-grid';
   /** On-grid sites: which figure the visitor entered (never both). */
   gridInput?: 'bill' | 'kwh';
@@ -35,19 +38,26 @@ export interface CalculatorContext {
   dieselPriceEgp?: number;
   systemSizeKwp: number;
   indicativePriceEgp: number;
-  yearlySavingEgp: number;
-  paybackYears: number | null;
+  // Optional: the real Deal Engine estimator has no "yearly saving vs. grid tariff" figure the way
+  // the static savings calculator does (On-Grid feasibility reports a payback in years, not this) -
+  // required by the static calculator above, omitted by the estimator.
+  yearlySavingEgp?: number;
+  paybackYears?: number | null;
 }
 
 export interface LeadFormInput {
   name: string;
   phone: string;
+  /** Optional - only the "Estimate Your Solar Project" quotation-request step asks for this today. */
+  email?: string;
   segment: Segment;
   governorate?: string;
   message?: string;
   /** Numeric field from a landing-page form (bill, pump hp, diesel litres, ...). */
   siteInput?: number;
-  source: 'contact_form' | 'landing_form';
+  // 'estimator_form': the public Deal Engine estimator's "Request a Detailed Quotation" step
+  // (maps to the existing 'web_form' CRM channel - see publicLeadIntakeService.js).
+  source: 'contact_form' | 'landing_form' | 'estimator_form';
   calculator?: CalculatorContext;
   /**
    * Honeypot (Developer Brief: "a hidden honeypot input"). Always empty for a real visitor -- the

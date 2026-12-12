@@ -235,7 +235,7 @@ export function trackEmailClick(page: string) {
   pushEvent('click_email', { page });
 }
 
-export type LeadSource = 'contact_form' | 'landing_form';
+export type LeadSource = 'contact_form' | 'landing_form' | 'estimator_form';
 
 const trackedLeadIds = new Set<string>();
 

@@ -16,6 +16,7 @@ const Service = lazy(() => import('./pages/Service'));
 const OilGas = lazy(() => import('./pages/OilGas'));
 const IrrigationGuide = lazy(() => import('./pages/IrrigationGuide'));
 const Calculator = lazy(() => import('./pages/Calculator'));
+const EstimateYourProject = lazy(() => import('./pages/EstimateYourProject'));
 const HowWeWork = lazy(() => import('./pages/HowWeWork'));
 const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
@@ -61,6 +62,7 @@ export default function App() {
           {/* Arabic only: the page renders the not-found page for /en/... */}
           <Route path="solar-irrigation-guide" element={<IrrigationGuide />} />
           <Route path="calculator" element={<CmsRoute path="/calculator" fallback={<Calculator />} />} />
+          <Route path="estimate-your-project" element={<CmsRoute path="/estimate-your-project" fallback={<EstimateYourProject />} />} />
           <Route path="how-we-work" element={<CmsRoute path="/how-we-work" fallback={<HowWeWork />} />} />
           <Route path="about" element={<CmsRoute path="/about" fallback={<About />} />} />
           <Route path="contact" element={<CmsRoute path="/contact" fallback={<Contact />} />} />

@@ -40,6 +40,10 @@ export default defineConfig({
       timeout: 180_000,
       env: {
         VITE_LEADS_API_URL: 'https://leads.e2e.invalid/api/leads',
+        // Public estimator (ERP_SYSTEM Deal Engine) - same convention as VITE_LEADS_API_URL above:
+        // a fake host every estimator test intercepts with page.route(), so the full calculate flow
+        // can be exercised without a real backend.
+        VITE_ESTIMATOR_API_URL: 'https://estimator.e2e.invalid/api/estimate',
         VITE_SITE_URL: 'https://www.example-e2e.test',
         // Labelled placeholder tiles, so the partners carousel can be tested before real logos exist.
         VITE_PARTNERS_PREVIEW: 'true',
@@ -50,7 +54,7 @@ export default defineConfig({
       url: `http://localhost:${PREVIEW_PORT}/en`,
       reuseExistingServer: false,
       timeout: 180_000,
-      env: { VITE_LEADS_API_URL: '', VITE_SITE_URL: '', VITE_PARTNERS_PREVIEW: '' },
+      env: { VITE_LEADS_API_URL: '', VITE_ESTIMATOR_API_URL: '', VITE_SITE_URL: '', VITE_PARTNERS_PREVIEW: '' },
     },
   ],
 });

@@ -31,6 +31,7 @@ export const NAV_ENTRIES: NavEntry[] = [
     ],
   },
   { type: 'link', path: '/calculator', labelKey: 'nav_calc' },
+  { type: 'link', path: '/estimate-your-project', labelKey: 'nav_estimate' },
   {
     type: 'group',
     labelKey: 'nav_company',
@@ -51,6 +52,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: '/industrial', labelKey: 'nav_ind' },
   { path: '/service', labelKey: 'nav_svc' },
   { path: '/calculator', labelKey: 'nav_calc' },
+  { path: '/estimate-your-project', labelKey: 'nav_estimate' },
   { path: '/how-we-work', labelKey: 'nav_how' },
   { path: '/about', labelKey: 'nav_about' },
   { path: '/blog', labelKey: 'nav_blog' },

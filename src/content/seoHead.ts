@@ -46,6 +46,7 @@ export const ROUTES: RouteDef[] = [
   { path: '/service', page: 'service', parent: '', service: true },
   { path: '/solar-irrigation-guide', page: 'irrigation', langs: ['ar'], parent: '/agriculture' },
   { path: '/calculator', page: 'calculator', parent: '' },
+  { path: '/estimate-your-project', page: 'estimate', parent: '' },
   { path: '/how-we-work', page: 'how', parent: '' },
   { path: '/about', page: 'about', parent: '' },
   { path: '/contact', page: 'contact', parent: '' },

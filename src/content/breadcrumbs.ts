@@ -13,6 +13,7 @@ const LABEL_KEY: Partial<Record<PageId, string>> = {
   service: 'nav_svc',
   irrigation: 'ig_crumb',
   calculator: 'nav_calc',
+  estimate: 'nav_estimate',
   how: 'nav_how',
   about: 'nav_about',
   contact: 'nav_contact',

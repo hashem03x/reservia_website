@@ -57,6 +57,13 @@ export const env = {
   googleAdsConversionId: firstOf(cmsTracking.googleAds, rawEnv.VITE_GOOGLE_ADS_CONVERSION_ID as string | undefined),
   // The Central Portal API base for the draft-preview page (src/pages/CmsPreview.tsx).
   cmsApiUrl: firstOf(rawEnv.VITE_CMS_API_URL as string | undefined, rawEnv.VITE_CRM_URL as string | undefined)?.replace(/\/+$/, ''),
+  // The ERP_SYSTEM backend's base URL (e.g. https://reserviabackend.vercel.app/api/v1) for the
+  // "Estimate Your Solar Project" public calculator (src/services/estimatorService.ts) - a
+  // DIFFERENT backend from the CRM above (VITE_CRM_URL points at the CRM; this points at the Deal
+  // Engine's own API). VITE_ESTIMATOR_API_URL is a full-URL override (same convention as
+  // VITE_LEADS_API_URL), otherwise VITE_ERP_API_URL + the known public path is used.
+  estimatorApiUrl: rawEnv.VITE_ESTIMATOR_API_URL as string | undefined,
+  erpApiUrl: (rawEnv.VITE_ERP_API_URL as string | undefined)?.replace(/\/+$/, ''),
 };
 
 function readFlag(value: string | undefined): boolean {
@@ -94,6 +101,7 @@ export const isPreviewDeployment = rawEnv.VITE_DEPLOY_ENV === 'preview';
 
 export const isLeadsApiConfigured = Boolean(env.leadsApiUrl && env.leadsApiUrl.trim().length > 0);
 export const isCrmConfigured = Boolean(env.crmUrl && env.crmUrl.trim().length > 0);
+export const isEstimatorApiConfigured = Boolean((env.estimatorApiUrl && env.estimatorApiUrl.trim().length > 0) || (env.erpApiUrl && env.erpApiUrl.trim().length > 0));
 export const isAmplitudeConfigured = Boolean(env.amplitudeApiKey && env.amplitudeApiKey.trim().length > 0);
 export const isGa4Configured = Boolean(env.ga4MeasurementId);
 export const isGtmConfigured = Boolean(env.gtmContainerId);

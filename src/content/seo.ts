@@ -8,6 +8,7 @@ export type PageId =
   | 'industrial'
   | 'service'
   | 'calculator'
+  | 'estimate'
   | 'how'
   | 'about'
   | 'contact'
@@ -40,6 +41,7 @@ export const SEO: Record<Language, Partial<Record<PageId, [string, string]>>> = 
     industrial: ['Solar for factories and diesel sites in Egypt | Reservia', 'Hybrid solar and storage for factories and remote oil and gas sites in Egypt, built to cut diesel use and grid bills. Ask for a site assessment.'],
     service: ['Solar for hospitals, hotels and schools in Egypt | Reservia', 'Solar and battery systems for hospitals, hotels, schools and commercial buildings in Egypt, priced and engineered like industrial sites. Ask for a site assessment.'],
     calculator: ['Solar savings and payback calculator | Reservia', 'Estimate system size, price, yearly saving and payback for a home, farm or industrial site. Sources and assumptions are shown next to the result.'],
+    estimate: ['Estimate Your Solar Project | Reservia', "Get an indicative price for your on-grid, off-grid, hybrid or solar pumping project, calculated by Reservia's own Deal Engine - the same engine our team uses internally."],
     how: ['How a Reservia solar project runs | Reservia', 'Eight steps from your first message to years of maintenance, with milestone payments and handover tests and documents.'],
     about: ['About Reservia | Maadi, Cairo', 'Reservia Integrated Energy Solutions is an Egyptian solar and storage EPC company based in Maadi, Cairo. We design, procure, install and maintain systems.'],
     contact: ['Get a free solar quote | Reservia', 'Send a photo of your latest bill on WhatsApp or use the form. Reservia is based in Maadi, Cairo. Mobile and office numbers are on the page.'],
@@ -59,6 +61,7 @@ export const SEO: Record<Language, Partial<Record<PageId, [string, string]>>> = 
     industrial: ['طاقة شمسية للمصانع ومواقع الديزل في مصر | ريزيرفيا', 'أنظمة هجينة شمسية وتخزين للمصانع ومواقع البترول النائية في مصر، لتقليل الديزل وفاتورة الشبكة. اطلب معاينة للموقع.'],
     service: ['طاقة شمسية للمستشفيات والفنادق والمدارس في مصر | ريزيرفيا', 'أنظمة شمسية وبطاريات للمستشفيات والفنادق والمدارس والمباني التجارية في مصر، بتسعير وهندسة المواقع الصناعية. اطلب معاينة للموقع.'],
     calculator: ['حاسبة التوفير والاسترداد للطاقة الشمسية | ريزيرفيا', 'قدّر حجم النظام وسعره والتوفير السنوي وفترة الاسترداد لمنزل أو مزرعة أو موقع صناعي. المصادر والافتراضات معروضة بجوار النتيجة.'],
+    estimate: ['قدّر تكلفة مشروعك الشمسي | ريزيرفيا', 'اعرف سعرًا تقديريًا لمشروعك المتصل بالشبكة أو المنفصل أو الهجين أو لضخ المياه، محسوبًا بواسطة محرك التسعير الخاص بريزيرفيا - نفس المحرك الذي يستخدمه فريقنا داخليًا.'],
     how: ['كيف يسير مشروع ريزيرفيا الشمسي | ريزيرفيا', 'ثماني خطوات من أول رسالة حتى سنوات من الصيانة، مع دفعات على مراحل واختبارات ومستندات عند التسليم.'],
     about: ['عن ريزيرفيا | المعادي، القاهرة', 'ريزيرفيا للحلول المتكاملة للطاقة شركة مصرية للطاقة الشمسية والتخزين، مقرها المعادي بالقاهرة. نصمم ونورد ونركّب ونصون الأنظمة.'],
     contact: ['اطلب عرض سعر مجانيًا | ريزيرفيا', 'أرسل صورة آخر فاتورة على واتساب أو استخدم النموذج. مقر ريزيرفيا في المعادي بالقاهرة، وأرقام الموبايل والمكتب في الصفحة.'],
