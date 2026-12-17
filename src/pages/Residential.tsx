@@ -1,11 +1,14 @@
 import { Link } from 'react-router-dom';
-import { useLanguage } from '../i18n/LanguageContext';
+import { fmt, fmtNum, useLanguage } from '../i18n/LanguageContext';
 import { Seo } from '../components/layout/Seo';
 import { Faq, faqPairs } from '../components/sections/Faq';
 import { BillWaLink } from '../components/ui/WaLink';
 import { CtaBand } from '../components/sections/CtaBand';
 import { Breadcrumbs } from '../components/layout/Breadcrumbs';
-import { homeSystemPrice } from '../services/calculator';
+import { homeSystemPrice, referenceVilla } from '../services/calculator';
+
+/** The example villa's figures, from the calculator (so they follow the Pricing Config yield). */
+const VILLA = referenceVilla();
 
 /** System sizes shown in the indicative price table (kWp). */
 const PRICE_SIZES = [3, 5, 6, 10];
@@ -62,11 +65,11 @@ export default function Residential() {
           <div className="example">
             <h3>{t.r_ex_t}</h3>
             <dl>
-              <div><dt>{t.ex_size}</dt><dd>{t.r_ex1}</dd></div>
-              <div><dt>{t.ex_prod}</dt><dd>{t.r_ex2}</dd></div>
-              <div><dt>{t.ex_save_res}</dt><dd>{t.r_ex3}</dd></div>
-              <div><dt>{t.ex_price}</dt><dd>{t.r_ex4}</dd></div>
-              <div><dt>{t.ex_payback}</dt><dd>{t.r_ex5}</dd></div>
+              <div><dt>{t.ex_size}</dt><dd>{fmt(t.r_ex1, 'n', fmtNum(language, VILLA.kwp))}</dd></div>
+              <div><dt>{t.ex_prod}</dt><dd>{fmt(t.r_ex2, 'n', fmtNum(language, VILLA.prodKwh))}</dd></div>
+              <div><dt>{t.ex_save_res}</dt><dd>{fmt(fmt(fmt(t.r_ex3, 'save', fmtNum(language, VILLA.saveEgp)), 'after', fmtNum(language, VILLA.billAfterEgp)), 'before', fmtNum(language, VILLA.billBeforeEgp))}</dd></div>
+              <div><dt>{t.ex_price}</dt><dd>{fmt(t.r_ex4, 'n', fmtNum(language, VILLA.priceEgp))}</dd></div>
+              <div><dt>{t.ex_payback}</dt><dd>{fmt(fmt(t.r_ex5, 'pb0', fmtNum(language, VILLA.payback0 ?? 0, 1)), 'pb5', fmtNum(language, VILLA.payback5 ?? 0, 1))}</dd></div>
             </dl>
             <p className="foot">{t.r_ex_note}</p>
           </div>

@@ -21,6 +21,11 @@ export function fmt(template: string, token: string, value: string) {
   return template.replace(`{${token}}`, value);
 }
 
+/** A number in the site's style for the language (Latin digits in both), with a fixed number of decimals. */
+export function fmtNum(lang: Language, value: number, fractionDigits = 0) {
+  return new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits }).format(value);
+}
+
 interface LanguageContextValue {
   language: Language;
   dir: 'ltr' | 'rtl';

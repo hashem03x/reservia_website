@@ -196,6 +196,13 @@ export interface CmsFeed {
   customCode: CmsCustomCode[];
   /** Published visual-editor configuration (src/editor/visual.ts), validated there. */
   visual?: unknown;
+  /** The solar calculator's yield, kWh per kWp a year: the Portal's Pricing Config "quick-estimate
+   * yield", the same value the CRM lead size helper uses (optional; absent = the calculator default). */
+  estimator?: CmsEstimator;
+}
+
+export interface CmsEstimator {
+  yieldKwhPerKwp: number;
 }
 
 export const EMPTY_CMS_FEED: CmsFeed = {
@@ -540,6 +547,12 @@ function cleanIntegrations(raw: unknown): CmsIntegrations {
   for (const k of ['google', 'bing', 'meta', 'yandex', 'pinterest'] as const) if (typeof v[k] === 'string' && /^[A-Za-z0-9_\-=.:+/]{6,160}$/.test(v[k] as string)) out.verification[k] = v[k] as string;
   return out;
 }
+/** The calculator settings from the feed - only a plausible yield (800 to 2,600 kWh/kWp, the Portal's own limits) is used. */
+export function cleanEstimator(raw: unknown): CmsEstimator | undefined {
+  if (!isObj(raw)) return undefined;
+  const y = raw.yieldKwhPerKwp;
+  return typeof y === 'number' && Number.isFinite(y) && y >= 800 && y <= 2600 ? { yieldKwhPerKwp: y } : undefined;
+}
 function cleanCustomCode(raw: unknown): CmsCustomCode[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
@@ -654,6 +667,7 @@ export function validateCmsFeed(raw: unknown, routePaths: string[]): { feed: Cms
       integrations: cleanIntegrations(data.integrations),
       customCode: cleanCustomCode(data.customCode),
       visual: isObj(data.visual) ? data.visual : undefined,
+      estimator: cleanEstimator(data.estimator),
     },
     warnings,
   };

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useLanguage } from '../i18n/LanguageContext';
+import { fmt, fmtNum, useLanguage } from '../i18n/LanguageContext';
 import { Seo } from '../components/layout/Seo';
 import { LeadForm } from '../components/forms/LeadForm';
 import type { CampaignPage } from '../config/navigation';
@@ -15,6 +15,8 @@ export interface LandingPageSpec extends CampaignPage {
   benefitKeys: [string, string, string];
   extraLabelKey: string;
   extraKind: 'billEgp' | 'dieselLitres' | 'pumpHp';
+  /** A computed figure for a {n} in the stat text (e.g. the villa saving from the calculator). */
+  statValue?: number;
 }
 
 /** Shared shape for all five campaign landing pages (`lp-*` in the reference template) -- identical structure, segment-specific content. */
@@ -32,7 +34,7 @@ export function LandingPage({ spec }: { spec: LandingPageSpec }) {
             <h1>{t[spec.titleKey]}</h1>
             <p className="lead">{t[spec.leadKey]}</p>
             <div className="lp-stat">
-              <b>{t[spec.statKey]}</b>
+              <b>{spec.statValue != null ? fmt(t[spec.statKey], 'n', fmtNum(language, spec.statValue)) : t[spec.statKey]}</b>
               <span>{t[spec.statLabelKey]}</span>
             </div>
             <div className="trustrow">

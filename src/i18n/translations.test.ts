@@ -59,13 +59,17 @@ describe('required content', () => {
     }
   });
 
-  it('keeps the reference villa figures consistent with the calculator', () => {
-    expect(en.r_ex1).toBe('6 kWp');
-    expect(en.r_ex3).toMatch(/36,800/);
-    expect(ar.r_ex3).toMatch(/36,800/);
-    expect(en.r_ex4).toMatch(/184,000/);
-    expect(en.r_ex5).toMatch(/5\.3 years.*4\.8/);
-    expect(en.lpv_stat).toBe('EGP 36,800');
+  it('keeps the reference villa figures consistent with the calculator (filled in from referenceVilla(), never typed)', () => {
+    for (const dict of [en, ar]) {
+      expect(dict.r_ex1).toContain('{n}');
+      expect(dict.r_ex2).toContain('{n}');
+      for (const token of ['{save}', '{after}', '{before}']) expect(dict.r_ex3).toContain(token);
+      expect(dict.r_ex4).toContain('{n}');
+      expect(dict.r_ex5).toContain('{pb0}');
+      expect(dict.r_ex5).toContain('{pb5}');
+      expect(dict.lpv_stat).toContain('{n}');
+      expect(dict.c_assume).toContain('{yield}');
+    }
   });
 });
 

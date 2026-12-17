@@ -4,6 +4,7 @@ import {
   HOUSEHOLD_SLABS,
   RATES,
 } from '../config/tariffs';
+import { cmsFeed } from '../content/cmsFeed';
 
 /**
  * Solar savings/payback calculator, ported line-for-line from the
@@ -15,12 +16,21 @@ import {
  * alongside the result.
  *
  * Regression reference (client brief): a villa using 1,200 kWh a month
- * with 120 m2 of roof -> 6.0 kWp, EGP 183,600, about EGP 36,800 a year,
- * payback about 5.3 years (4.8 with tariffs rising 5% a year). Covered by
+ * with 120 m2 of roof -> 6.0 kWp, EGP 183,600. At the 1,951 kWh/kWp yield
+ * (Pricing Config, 17 Dec 2026): about EGP 38,900 a year, payback about
+ * 5.0 years (4.6 with tariffs rising 5% a year); it was 36,800 / 5.3 / 4.8
+ * at the former 1,750. The Residential example and the villa landing page
+ * quote referenceVilla(), so they follow the yield. Covered by
  * src/services/calculator.test.ts.
  */
 
-export const YIELD = 1750;
+/**
+ * Yield, kWh per kWp a year. One value with the Portal's CRM lead size helper: the Pricing Config
+ * "quick-estimate yield", delivered in the build-time CMS feed (MD decision 17 Dec 2026, Developer
+ * Note Rev 01 L3). DEFAULT_YIELD (the Pricing Config default) only applies to a build without a CMS feed.
+ */
+export const DEFAULT_YIELD = 1951;
+export const YIELD = cmsFeed.estimator?.yieldKwhPerKwp ?? DEFAULT_YIELD;
 const DEG = 0.005;
 const OMR = 0.01;
 const INV_YR = 12;
@@ -315,4 +325,23 @@ export function roundedPrice(price: number): number {
 export function homeSystemPrice(kwp: number): number {
   const s = safeInput(kwp);
   return s * pHome(s);
+}
+
+/**
+ * The reference villa (1,200 kWh a month, 120 m2 of roof, no battery) quoted by the Residential
+ * example and the villa landing page - computed with the calculator itself, so the copy always
+ * matches the yield in use. Rounded the way the copy shows it.
+ */
+export function referenceVilla() {
+  const r = calcHome(1200, 120, false);
+  return {
+    kwp: r.kwp,
+    prodKwh: Math.round(r.prod / 100) * 100,
+    saveEgp: Math.round(r.save / 100) * 100,
+    billBeforeEgp: Math.round((r.home?.before ?? 0) / 10) * 10,
+    billAfterEgp: Math.round((r.home?.after ?? 0) / 10) * 10,
+    priceEgp: roundedPrice(r.price),
+    payback0: r.payback0?.yrs ?? null,
+    payback5: r.payback5?.yrs ?? null,
+  };
 }

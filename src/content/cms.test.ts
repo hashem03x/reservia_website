@@ -172,3 +172,13 @@ describe('CMS overrides', () => {
     expect(head).toContain('&quot;&gt;&lt;script&gt;');
   });
 });
+
+describe('estimator (calculator yield from the Portal Pricing Config)', () => {
+  const feedWith = (estimator: unknown) => validateCmsFeed({ data: { schemaVersion: 1, pages: [], estimator } }, ROUTE_PATHS).feed.estimator;
+  it('keeps a plausible yield and drops anything else (the calculator then uses its default)', () => {
+    expect(feedWith({ yieldKwhPerKwp: 1951 })).toEqual({ yieldKwhPerKwp: 1951 });
+    expect(feedWith({ yieldKwhPerKwp: 50 })).toBeUndefined();
+    expect(feedWith({ yieldKwhPerKwp: '1951' })).toBeUndefined();
+    expect(feedWith(undefined)).toBeUndefined();
+  });
+});

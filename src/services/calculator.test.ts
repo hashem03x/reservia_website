@@ -10,6 +10,9 @@ import {
   calcIndustrialOffGrid,
   kwhFromBill,
   roundedPrice,
+  YIELD,
+  DEFAULT_YIELD,
+  referenceVilla,
   safeInput,
 } from './calculator';
 import { HOUSEHOLD_SLABS, RATES } from '../config/tariffs';
@@ -67,20 +70,21 @@ describe('reference villa (client brief regression)', () => {
     expect(r.ok).toBe(true);
     expect(r.kwp).toBe(6);
     expect(r.price).toBe(183600);
-    expect(r.prod).toBe(10500);
+    expect(r.prod).toBe(6 * YIELD);
+    expect(YIELD).toBe(DEFAULT_YIELD); // unit tests run on the empty CMS feed: the Pricing Config default, 1,951
   });
 
-  it('saves about EGP 36,800 a year', () => {
-    expect(r.save).toBeGreaterThan(36700);
-    expect(r.save).toBeLessThan(36900);
+  it('saves about EGP 38,900 a year at 1,951 kWh/kWp (36,800 at the former 1,750)', () => {
+    expect(r.save).toBeGreaterThan(38800);
+    expect(r.save).toBeLessThan(39000);
     expect(r.home?.before).toBeCloseTo(3468);
-    expect(Math.round(r.home!.after)).toBe(401);
+    expect(Math.round(r.home!.after)).toBe(226);
     expect(r.save).toBeCloseTo(12 * (r.home!.before - r.home!.after), 6);
   });
 
-  it('pays back in about 5.3 years, about 4.8 with tariffs up 5% a year', () => {
-    expect(r.payback0?.yrs).toBeCloseTo(5.3, 1);
-    expect(r.payback5?.yrs).toBeCloseTo(4.8, 1);
+  it('pays back in about 5.0 years, about 4.6 with tariffs up 5% a year (5.3 / 4.8 at the former 1,750)', () => {
+    expect(r.payback0?.yrs).toBeCloseTo(5.0, 1);
+    expect(r.payback5?.yrs).toBeCloseTo(4.55, 1);
     expect(r.payback5!.yrs!).toBeLessThan(r.payback0!.yrs!);
   });
 
@@ -99,13 +103,13 @@ describe('reference villa (client brief regression)', () => {
 
 describe('small homes (backs the tk6_d / a_small copy)', () => {
   const pb = (k: number) => calcHome(k, 120, false).payback0!.yrs!;
-  it('takes 10 years or more under about 400 kWh a month', () => {
-    for (const k of [200, 300, 350, 380]) expect(pb(k)).toBeGreaterThanOrEqual(10);
+  it('takes 10 years or more under about 350 kWh a month', () => {
+    for (const k of [200, 300, 350]) expect(pb(k)).toBeGreaterThanOrEqual(10);
   });
-  it('takes 8 to 10 years for most homes under 1,000 kWh a month', () => {
+  it('takes about 8 to 9 years for most homes under 1,000 kWh a month', () => {
     for (const k of [400, 500, 600, 800, 1000]) {
-      expect(pb(k)).toBeGreaterThanOrEqual(8);
-      expect(pb(k)).toBeLessThan(10);
+      expect(pb(k)).toBeGreaterThanOrEqual(7.5);
+      expect(pb(k)).toBeLessThan(9.5);
     }
   });
   it('is closer to 5 years above 1,000 kWh a month', () => {
@@ -129,7 +133,7 @@ describe('industrial / service grid site', () => {
     const r = calcIndustrialGrid(150000, 30);
     expect(r.ok).toBe(true);
     expect(r.save).toBeCloseTo(150000 * 12 * 0.3);
-    expect(r.kwp).toBeCloseTo((150000 / 2.55) * 12 * 0.3 / 1750, 6);
+    expect(r.kwp).toBeCloseTo((150000 / 2.55) * 12 * 0.3 / YIELD, 6);
   });
 
   it('diesel hybrid uses 0.3 litres per kWh', () => {
@@ -181,7 +185,7 @@ describe('Services Sector: grid model at the disclosed service tariff', () => {
   it('uses RATES.service and its own note, independent of the industrial tab', () => {
     const svc = calcIndustrialGrid(150000, 30, RATES.service.value, 'n_svc_grid');
     expect(svc.note).toBe('n_svc_grid');
-    expect(svc.kwp).toBeCloseTo((150000 / RATES.service.value) * 12 * 0.3 / 1750, 6);
+    expect(svc.kwp).toBeCloseTo((150000 / RATES.service.value) * 12 * 0.3 / YIELD, 6);
     expect(calcIndustrialGrid(150000, 30).note).toBe('n_ind_grid');
     expect(calcIndustrialGrid(150000, 30, 0).ok).toBe(false);
   });
@@ -192,16 +196,16 @@ describe('Residential & Commercial: share to supply from solar', () => {
     const r = calcHome(1200, 120, false);
     expect(r.kwp).toBe(6);
     expect(r.note).toBe('n_home');
-    expect(r.home!.recommendedSharePct).toBeCloseTo(72.9, 1);
+    expect(r.home!.recommendedSharePct).toBeCloseTo(81.3, 1); // 72.9 at the former 1,750
   });
 
   it('with a share, sizes to that share of yearly use and changes the results', () => {
     const half = calcHome(1200, 120, false, 50);
-    expect(half.kwp).toBe(4); // 1,200 x 12 x 50% / 1,750 = 4.1 -> 4.0 kWp
+    expect(half.kwp).toBe(3.5); // 1,200 x 12 x 50% / 1,951 = 3.69 -> 3.5 kWp
     expect(half.note).toBe('n_home_share');
-    expect(half.home!.sharePct).toBeCloseTo(48.6, 1);
+    expect(half.home!.sharePct).toBeCloseTo(47.4, 1);
     const full = calcHome(1200, 120, false, 100);
-    expect(full.kwp).toBe(8);
+    expect(full.kwp).toBe(7); // 1,200 x 12 / 1,951 = 7.38 -> 7.0 kWp (8 at the former 1,750)
     expect(full.save).toBeGreaterThan(half.save);
     expect(full.price).toBeGreaterThan(half.price);
   });
@@ -240,5 +244,16 @@ describe('Grid sites: kWh input', () => {
     expect(calcGridFromKwh(58800, 30, 2.55)).toEqual(calcIndustrialGrid(58800 * 2.55, 30, 2.55));
     expect(calcGridFromKwh(58800, 30, 2.55, 'n_svc_grid').note).toBe('n_svc_grid');
     expect(calcGridFromKwh(0, 30).ok).toBe(false);
+  });
+});
+
+describe('one yield with the Portal (MD decision 17 Dec 2026)', () => {
+  it('uses the Pricing Config quick-estimate yield from the CMS feed, else its default 1,951', () => {
+    expect(DEFAULT_YIELD).toBe(1951);
+  });
+  it('the reference villa quoted by the Residential example and the villa landing page comes from the calculator', () => {
+    const v = referenceVilla();
+    expect(v).toMatchObject({ kwp: 6, prodKwh: 11700, saveEgp: 38900, billBeforeEgp: 3470, billAfterEgp: 230, priceEgp: 184000 });
+    expect(v.payback0).toBeCloseTo(5.0, 1);
   });
 });

@@ -25,6 +25,7 @@ import {
   calcIndustrialOffGrid,
   IND_TAR,
   roundedPrice,
+  YIELD,
   type CalcResult,
 } from '../services/calculator';
 
@@ -456,7 +457,7 @@ export default function Calculator() {
               </dl>
               <p className="calc-invalid" role="status">{result.ok ? '' : t.calc_invalid}</p>
               <p className="assume">{note}</p>
-              <p className="assume">{t.c_assume}</p>
+              <p className="assume">{fmt(t.c_assume, 'yield', n0.format(YIELD))}</p>
               <p className="assume">
                 {t.c_related}{' '}
                 <Link to={`/${language}/residential`}>{t.nav_res}</Link> · <Link to={`/${language}/agriculture`}>{t.nav_agri}</Link> ·{' '}
