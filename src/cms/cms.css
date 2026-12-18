@@ -80,7 +80,7 @@
 .cms-prose li{margin-bottom:4px}
 .cms-prose blockquote{margin:0 0 14px;padding:4px 18px;border-inline-start:3px solid var(--line);color:var(--muted);font-style:italic}
 .cms-prose hr{margin:28px 0;border:none;border-top:1px solid var(--line)}
-.cms-prose img{max-width:100%;border-radius:var(--r);display:block;margin:16px 0}
+.cms-prose img{max-width:100%;height:auto;border-radius:var(--r);display:block;margin:16px 0}
 .cms-prose a{color:var(--navy);text-decoration:underline}
 /* Tables (Word-paste fix): the editor saves a real <div class="tableWrapper"><table>... - the
    wrapper, not the table itself, scrolls horizontally, so a wide table never breaks the article's
@@ -94,6 +94,8 @@
 .cms-prose tr:last-child td{border-bottom:none}
 .cms-prose tr:nth-child(even) td{background:color-mix(in srgb,var(--surface) 55%,transparent)}
 @media (max-width:640px){.cms-prose th,.cms-prose td{padding:8px 10px;font-size:.9rem}}
+/* A cell's own <p> (TipTap/Word put one in every cell) must not add paragraph spacing inside the table. */
+.cms-prose th>p,.cms-prose td>p{margin:0;font-size:inherit;line-height:1.5}
 
 /* grids and cards */
 .cms-grid{display:grid;grid-template-columns:repeat(var(--cms-cols,3),minmax(0,1fr));gap:18px;margin-top:26px}
@@ -209,11 +211,32 @@
 .blog-filters button.active{background:var(--navy);border-color:var(--navy);color:#fff}
 .blog-category-badge{display:inline-block;font-size:.78rem;font-weight:600;color:var(--navy);background:color-mix(in srgb,var(--navy) 10%,transparent);border-radius:999px;padding:2px 10px;align-self:flex-start}
 .blog-date{color:var(--muted);font-size:.85rem}
-.blog-post{display:grid;grid-template-columns:1fr 300px;gap:40px;margin-top:24px}
-.blog-post.full-width{grid-template-columns:1fr}
-@media (max-width:900px){.blog-post{grid-template-columns:1fr}}
-.blog-post-main{max-width:72ch}
-.blog-post-hero{width:100%;max-height:420px;object-fit:cover;border-radius:var(--r-lg);display:block;margin-bottom:20px}
+/* minmax(0,1fr) + min-width:0: a grid column sized "1fr" otherwise grows to its widest content
+   (a wide table, a long URL), which pushed the whole page sideways on phones. */
+.blog-post{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:40px;margin-top:24px}
+.blog-post.full-width{grid-template-columns:minmax(0,1fr)}
+@media (max-width:900px){.blog-post{grid-template-columns:minmax(0,1fr);gap:32px}}
+.blog-post-main{max-width:72ch;min-width:0}
+.blog-post-main h1{font-size:clamp(1.9rem,4vw,2.9rem);overflow-wrap:break-word}
+.blog-post-hero{width:100%;height:auto;max-height:420px;object-fit:cover;border-radius:var(--r-lg);display:block;margin-bottom:20px}
+/* Article body: CMS HTML (TipTap, Word paste, Markdown) at any width. Long words and URLs wrap
+   instead of widening the page (tables keep normal wrapping - their wrapper scrolls instead); a
+   table saved without the editor's wrapper scrolls on its own; images and media never exceed the
+   column; nested lists and quotes keep their indent but stay inside it on a 320px phone. */
+.blog-post-body{overflow-wrap:anywhere}
+.blog-post-body table{overflow-wrap:normal}
+.blog-post-body>table{display:block;max-width:100%;overflow-x:auto}
+.blog-post-body img{margin-inline:auto}
+.blog-post-body :is(iframe,video,embed,object){display:block;max-width:100%;border:0;margin:16px 0}
+.blog-post-body iframe{width:100%;aspect-ratio:16/9;height:auto}
+.blog-post-body :is(ul,ol) :is(ul,ol){margin:6px 0 0}
+.blog-post-body blockquote :last-child{margin-bottom:0}
+.blog-post-body .tableWrapper{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+@media (max-width:640px){
+  .blog-post-body p{font-size:1rem}
+  .blog-post-body :is(ul,ol){padding-inline-start:1.2em}
+  .blog-post-body blockquote{padding:2px 12px}
+}
 .blog-post-meta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;color:var(--muted);font-size:.92rem;margin:8px 0 20px}
 .blog-post-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 .blog-tag{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:.82rem;color:var(--muted)}

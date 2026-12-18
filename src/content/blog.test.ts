@@ -249,3 +249,12 @@ describe('Blog Management - structured data', () => {
     expect(data).not.toHaveProperty('image');
   });
 });
+
+describe('Blog Management - article body images', () => {
+  it('withLazyImages adds lazy loading to body images without touching their source or an explicit loading attribute', async () => {
+    const { withLazyImages } = await import('../cms/blog');
+    const html = '<p>a</p><img src="https://res.cloudinary.com/x/a.png" alt="A" /><img loading="eager" src="https://x/b.png" /><p>imgs are text here</p>';
+    expect(withLazyImages(html)).toBe('<p>a</p><img loading="lazy" decoding="async" src="https://res.cloudinary.com/x/a.png" alt="A" /><img loading="eager" src="https://x/b.png" /><p>imgs are text here</p>');
+    expect(withLazyImages('')).toBe('');
+  });
+});

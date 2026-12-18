@@ -1,7 +1,7 @@
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { useLanguage } from '../i18n/LanguageContext';
 import { cmsFeed } from '../content/cmsFeed';
-import { blogAuthorName, blogBody, blogTitle, recentPosts, resolveBlogPostSlug } from '../cms/blog';
+import { blogAuthorName, blogBody, blogTitle, recentPosts, resolveBlogPostSlug, withLazyImages } from '../cms/blog';
 import { BlogSeo } from '../components/layout/BlogSeo';
 import { RecentPosts } from '../components/blog/RecentPosts';
 import NotFound from './NotFound';
@@ -25,7 +25,7 @@ export default function BlogPost() {
 
   const title = blogTitle(post, language);
   const authorName = blogAuthorName(post, language);
-  const body = blogBody(post, language);
+  const body = withLazyImages(blogBody(post, language));
   const category = post.category;
   const dir = language === 'ar' ? 'rtl' : 'ltr';
   const aside = post.showRecentSidebar ? recentPosts(cmsFeed, language, post.slug) : [];
@@ -61,9 +61,10 @@ export default function BlogPost() {
             </div>
             {/* The body is TipTap-authored HTML, sanitized server-side on save
                 (ERP_SYSTEM/backend/server/utils/website/htmlSanitizer.js - allowlist: p/h1-h6/
-                strong/em/u/s/ul/ol/li/blockquote/hr/a[href]/img[src,alt]/br, plus
+                strong/em/u/s/ul/ol/li/blockquote/hr/a[href]/img[src,alt,title,width,height]/br, plus
                 div[class=tableWrapper]/table/thead/tbody/tr/th[colspan,rowspan]/td[colspan,rowspan]
-                for the Word-paste table fix, https-only schemes, rel="noopener noreferrer" forced
+                for the Word-paste table fix, https-only schemes (an image with any other source is
+                removed whole), rel="noopener noreferrer" forced
                 on links) before it is ever stored or published. This is the ONE place on the public
                 website that renders HTML instead of plain React children - safe only because the
                 content passed that sanitizer before reaching this feed; every other field here

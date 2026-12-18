@@ -55,6 +55,15 @@ export function blogBody(post: CmsBlogPost, lang: Lang): string {
   return lang === 'ar' ? post.bodyAr : post.bodyEn;
 }
 
+/**
+ * Body images load lazily and decode off the main thread (an article can carry many large
+ * pictures). Only adds the attributes to <img> tags that don't already set them - the HTML itself
+ * was sanitized by the CMS on save (src/alt/title/width/height are all an <img> can carry).
+ */
+export function withLazyImages(html: string): string {
+  return html.replace(/<img\b(?![^>]*\sloading=)/gi, '<img loading="lazy" decoding="async"');
+}
+
 export function blogAuthorName(post: CmsBlogPost, lang: Lang): string {
   return lang === 'ar' ? post.author.nameAr || post.author.nameEn : post.author.nameEn || post.author.nameAr;
 }
