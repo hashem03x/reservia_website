@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { blogPostFor, blogPostLangSlug, publishedBlogPosts, resolveBlogPostSlug, validateCmsFeed, type CmsFeed } from './cms';
-import { ROUTES, allRoutes, blogRoutes, blogPostingJsonLd } from './seoHead';
+import { ROUTES, allRoutes, blogRoutes, blogPostingJsonLd, encodePath, findRoute, localizePath, pageUrls, sitemapXml } from './seoHead';
 
 const SITE = 'https://www.example.com';
 const ROUTE_PATHS = ROUTES.map((r) => r.path);
@@ -256,5 +256,61 @@ describe('Blog Management - article body images', () => {
     const html = '<p>a</p><img src="https://res.cloudinary.com/x/a.png" alt="A" /><img loading="eager" src="https://x/b.png" /><p>imgs are text here</p>';
     expect(withLazyImages(html)).toBe('<p>a</p><img loading="lazy" decoding="async" src="https://res.cloudinary.com/x/a.png" alt="A" /><img loading="eager" src="https://x/b.png" /><p>imgs are text here</p>');
     expect(withLazyImages('')).toBe('');
+  });
+});
+
+describe('Blog Management - canonical, hreflang and sitemap addresses', () => {
+  const AR = 'سعر-لوح-طاقة-شمسية';
+  const ROUTE = '/blog/solar-price';
+  const EN_URL = `${SITE}/en/blog/solar-price`;
+  const AR_URL = `${SITE}/ar${encodePath(`/blog/${AR}`)}`;
+  // The CMS has the site address saved WITHOUT www, as it was in production (27 Dec 2026).
+  const CMS_SITE = 'https://example.com';
+  const cmsSeo = (lang: 'ar' | 'en', slug: string, over: Record<string, unknown> = {}) => {
+    const url = `${CMS_SITE}/${lang}${encodePath(`/blog/${slug}`)}`;
+    return blogSeo(lang, slug, { url, canonical: url, alternates: [{ hreflang: lang, href: url }], ...over });
+  };
+  const typed = (canonical: string) => ({ canonical, warnings: ['canonical_overridden'] });
+  const feedWith = (en: Record<string, unknown> = {}, ar: Record<string, unknown> = {}) =>
+    feedOf([blogPost('solar-price', { ar: cmsSeo('ar', AR, ar), en: cmsSeo('en', 'solar-price', en) }, { slugAr: AR })]);
+  const urls = (lang: 'ar' | 'en', feed: CmsFeed) => pageUrls(SITE, lang, findRoute(ROUTE, feed)!, feed)!;
+
+  it('each language is its own canonical on the website domain, whatever address the CMS has saved', () => {
+    const feed = feedWith();
+    const alternates = [{ hreflang: 'ar', href: AR_URL }, { hreflang: 'en', href: EN_URL }, { hreflang: 'x-default', href: AR_URL }];
+    expect(urls('en', feed)).toEqual({ canonical: EN_URL, alternates });
+    expect(urls('ar', feed)).toEqual({ canonical: AR_URL, alternates });
+    const sitemap = sitemapXml(SITE, feed)!;
+    expect(sitemap).toContain(`<loc>${EN_URL}</loc>`);
+    expect(sitemap).toContain(`<loc>${AR_URL}</loc>`);
+    expect(sitemap).not.toContain(CMS_SITE);
+  });
+
+  it('an address typed in the CMS for this site is put on the website domain, without query or hash', () => {
+    const feed = feedWith(typed(`${CMS_SITE}/en/blog/other/?utm_source=x#top`));
+    expect(urls('en', feed)).toEqual({ canonical: `${SITE}/en/blog/other`, alternates: [] });
+    expect(urls('ar', feed)).toEqual({ canonical: AR_URL, alternates: [] });
+    expect(sitemapXml(SITE, feed)).not.toContain(`<loc>${EN_URL}</loc>`);
+  });
+
+  it('a typed address that is the page itself, or a page in the other language, changes nothing', () => {
+    for (const address of [`${SITE}/en/blog/solar-price`, `${CMS_SITE}/en/blog/solar-price/?utm_source=x`, `${CMS_SITE}/ar/blog/${AR}`, `${CMS_SITE}/`]) {
+      expect(urls('en', feedWith(typed(address))), address).toEqual(urls('en', feedWith()));
+    }
+    expect(urls('ar', feedWith({}, typed(`${CMS_SITE}/ar/blog/${AR}`))).canonical).toBe(AR_URL);
+  });
+
+  it('a typed address on another website is kept as typed', () => {
+    expect(urls('en', feedWith(typed('https://partner.example.org/article'))).canonical).toBe('https://partner.example.org/article');
+  });
+
+  it('no address at all without a production domain', () => {
+    const feed = feedWith();
+    expect(pageUrls('', 'en', findRoute(ROUTE, feed)!, feed)).toBeNull();
+  });
+
+  it('the language switch leads to the post at its own address in the other language', () => {
+    expect(localizePath(ROUTE, 'ar', feedWith())).toBe(`/blog/${AR}`);
+    expect(localizePath(ROUTE, 'en', feedWith())).toBe(ROUTE);
   });
 });

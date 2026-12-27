@@ -24,7 +24,7 @@ const strict404 = args.includes('--strict-404');
 const ROUTES = [
   ['', ['en', 'ar']], ['/residential', ['en', 'ar']], ['/agriculture', ['en', 'ar']], ['/industrial', ['en', 'ar']],
   ['/oil-gas', ['en', 'ar']], ['/service', ['en', 'ar']], ['/solar-irrigation-guide', ['ar']], ['/calculator', ['en', 'ar']],
-  ['/how-we-work', ['en', 'ar']], ['/about', ['en', 'ar']], ['/contact', ['en', 'ar']],
+  ['/estimate-your-project', ['en', 'ar']], ['/how-we-work', ['en', 'ar']], ['/about', ['en', 'ar']], ['/contact', ['en', 'ar']], ['/blog', ['en', 'ar']],
   ['/lp/villas', ['en', 'ar'], true], ['/lp/compounds', ['en', 'ar'], true], ['/lp/agriculture', ['en', 'ar'], true],
   ['/lp/industrial', ['en', 'ar'], true], ['/lp/service', ['en', 'ar'], true],
 ];
@@ -149,6 +149,9 @@ if (expectOrigin) {
       if (!loc.startsWith(expectOrigin + '/')) { fail(`/sitemap.xml: foreign URL ${loc}`); continue; }
       const r = await get(loc.slice(expectOrigin.length));
       if (r.status !== 200) fail(`/sitemap.xml: ${loc} returns ${r.status}`);
+      // Every listed page, blog posts and CMS pages included, names exactly itself as canonical.
+      const canon = tags(head(r.text), /<link[^>]+rel="canonical"[^>]*>/g).map((t) => attr(t, 'href'));
+      if (r.status === 200 && (canon.length !== 1 || canon[0] !== loc)) fail(`${loc}: canonical ${canon.join(',') || 'missing'}`);
     }
   }
 } else if (sm.status === 200 && sm.text.includes('<urlset')) fail('/sitemap.xml served without a production origin');

@@ -739,6 +739,14 @@ export function validatePreviewPage(raw: unknown): { page: CmsPage; navigation: 
   return { page, navigation: cleanNavigation(data.navigation), settings: cleanSettings(data.settings), expiresAt: typeof data.expiresAt === 'string' ? data.expiresAt : null };
 }
 
+const typedCanonical = (s: Pick<CmsPageSeo, 'warnings' | 'canonical'>) => (s.warnings.includes('canonical_overridden') && /^https:\/\//.test(s.canonical) ? s.canonical : undefined);
+
+/** The canonical an editor typed for a blog post ('/blog/<slug>') in one language, if any. */
+export function blogCanonicalOverride(feed: CmsFeed | null | undefined, lang: Lang, routePath: string): string | undefined {
+  const s = feed?.blogPosts?.find((p) => `/blog/${p.slug}` === routePath)?.seo[lang];
+  return s ? typedCanonical(s) : undefined;
+}
+
 /** The CMS overrides for one route in one language; none when the page isn't published in the CMS. */
 export function cmsOverrides(feed: CmsFeed | null | undefined, lang: Lang, routePath: string): CmsOverrides {
   const page = cmsPageFor(feed, routePath);
@@ -749,14 +757,13 @@ export function cmsOverrides(feed: CmsFeed | null | undefined, lang: Lang, route
   for (const c of s.breadcrumbs) if (c.path !== undefined && c.name) crumbLabels[toRoutePath(c.path)] = c.name;
   const [, follow] = s.robots.split(',');
   const card = s.twitter.cardSource === 'custom' && (s.twitter.card === 'summary' || s.twitter.card === 'summary_large_image') ? s.twitter.card : undefined;
-  const canonicalOverridden = s.warnings.includes('canonical_overridden') && /^https:\/\//.test(s.canonical);
 
   return {
     title: s.titleSource === 'custom' && s.title ? s.title : undefined,
     description: s.descriptionSource === 'custom' && s.description ? s.description : undefined,
     noindex: !s.indexable || undefined,
     nofollow: follow?.trim() === 'nofollow' || undefined,
-    canonical: canonicalOverridden ? s.canonical : undefined,
+    canonical: typedCanonical(s),
     ogTitle: s.openGraph.title || undefined,
     ogDescription: s.openGraph.description || undefined,
     ogImage: s.openGraph.image || undefined,

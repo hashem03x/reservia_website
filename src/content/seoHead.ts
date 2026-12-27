@@ -9,7 +9,7 @@
  */
 import { seoText, type PageId } from './seo.ts';
 import { jsonLdString } from './organization.ts';
-import { cmsOverrides, cmsPageFor, managedPageFor, toRoutePath, type CmsFeed } from './cms.ts';
+import { blogCanonicalOverride, cmsOverrides, cmsPageFor, managedPageFor, toRoutePath, type CmsFeed } from './cms.ts';
 
 export type Lang = 'en' | 'ar';
 export const LANGS: Lang[] = ['en', 'ar'];
@@ -114,9 +114,9 @@ export function allRoutes(cms?: CmsFeed | null): RouteDef[] {
   return [...ROUTES, ...cmsRoutes(cms), ...blogRoutes(cms)];
 }
 
-/** The route for a language-agnostic path, if any (CMS-only pages included when the feed is given). */
+/** The route for a language-agnostic path, if any (CMS-only pages and blog posts included when the feed is given). */
 export function findRoute(path: string, cms?: CmsFeed | null): RouteDef | undefined {
-  return ROUTES.find((r) => r.path === path) ?? cmsRoutes(cms).find((r) => r.path === path);
+  return allRoutes(cms).find((r) => r.path === path);
 }
 
 /**
@@ -186,20 +186,44 @@ export function isIndexable(route: RouteDef, lang: Lang, cms?: CmsFeed | null): 
   return !route.noindex && !cmsOverrides(cms, lang, route.path).noindex;
 }
 
+const bareHost = (host: string) => host.toLowerCase().replace(/^www\./, '');
+
 /**
- * Absolute canonical + hreflang URLs for an indexable page, or null without a valid production
- * origin (or for a noindex page). A canonical an editor pointed at another URL in the CMS is used
- * as-is and that version declares no alternates. hreflang lists only the language versions that
- * are indexable and their own canonical -- never one that is noindex or canonicalised elsewhere --
+ * The canonical an editor set in the CMS for a page or blog post, or undefined when the page is its
+ * own canonical. The CMS keeps its own copy of the site address, which can differ from this build's
+ * (with or without www), so an address on this site is always rebuilt on `base`, without query or
+ * hash. One that is the page itself, or a page in the other language, is not an override. An
+ * address on another website is used as typed.
+ */
+function canonicalOverride(base: string, lang: Lang, route: RouteDef, cms?: CmsFeed | null): string | undefined {
+  const typed = route.page === 'blog-post' ? blogCanonicalOverride(cms, lang, route.path) : cmsOverrides(cms, lang, route.path).canonical;
+  if (!typed) return undefined;
+  let u: URL;
+  try {
+    u = new URL(typed);
+  } catch {
+    return undefined;
+  }
+  if (bareHost(u.host) !== bareHost(new URL(base).host)) return typed;
+  const target = splitPath(u.pathname);
+  if (target.lang !== lang || target.path === routePathIn(route, lang)) return undefined;
+  return `${base}/${lang}${encodePath(target.path)}`;
+}
+
+/**
+ * Absolute canonical + hreflang URLs for an indexable page (built-in, CMS or blog post), or null
+ * without a valid production origin (or for a noindex page). A canonical an editor pointed at
+ * another URL in the CMS (canonicalOverride) is used and that version declares no alternates.
+ * hreflang lists only the language versions that are indexable and their own canonical -- never one that is noindex or canonicalised elsewhere --
  * with x-default -> Arabic (DEFAULT_LANG) when that version qualifies.
  */
 export function pageUrls(siteUrl: string | undefined | null, lang: Lang, route: RouteDef, cms?: CmsFeed | null): PageUrls | null {
   const base = normalizeSiteUrl(siteUrl);
   if (!base || !isIndexable(route, lang, cms)) return null;
   const url = (l: Lang) => `${base}/${l}${encodePath(routePathIn(route, l))}`;
-  const override = cmsOverrides(cms, lang, route.path).canonical;
+  const override = canonicalOverride(base, lang, route, cms);
   if (override) return { canonical: override, alternates: [] };
-  const langs = routeLangs(route).filter((l) => isIndexable(route, l, cms) && !cmsOverrides(cms, l, route.path).canonical);
+  const langs = routeLangs(route).filter((l) => isIndexable(route, l, cms) && !canonicalOverride(base, l, route, cms));
   const def = langs.includes(DEFAULT_LANG) ? DEFAULT_LANG : langs[0];
   const alternates = langs.length > 1 ? [...langs.map((l) => ({ hreflang: l, href: url(l) })), { hreflang: 'x-default', href: url(def) }] : [];
   return { canonical: url(lang), alternates };
